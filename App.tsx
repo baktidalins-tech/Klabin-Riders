@@ -3,6 +3,8 @@ import React, { useState, useEffect } from 'react';
 import GameCanvas from './components/GameCanvas';
 import CharacterSelect from './components/CharacterSelect';
 import StageIntro from './components/StageIntro';
+import JackpotGame from './components/JackpotGame';
+import RaceIntro from './components/RaceIntro';
 import { CharacterConfig, GameState } from './types';
 import { soundManager } from './SoundManager';
 import { STAGE_CONFIG } from './constants';
@@ -13,15 +15,18 @@ function App() {
   const [score, setScore] = useState(0);
   const [stage, setStage] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   // Music Management for Global States
   useEffect(() => {
-     if (gameState === GameState.MENU || gameState === GameState.CHARACTER_SELECT || gameState === GameState.STAGE_INTRO) {
-         soundManager.playBGM('menu'); // Música tensa de menu funciona bem para o briefing
+     if (gameState === GameState.MENU || gameState === GameState.CHARACTER_SELECT || gameState === GameState.STAGE_INTRO || gameState === GameState.RACE_INTRO) {
+         soundManager.playBGM('menu'); 
      } else if (gameState === GameState.VICTORY) {
          soundManager.playBGM('victory');
      } else if (gameState === GameState.GAME_OVER) {
          soundManager.stopBGM();
+     } else if (gameState === GameState.JACKPOT) {
+         soundManager.playBGM('menu');
      }
   }, [gameState]);
 
@@ -34,7 +39,11 @@ function App() {
       setCharacter(char);
       setScore(0);
       setStage(1);
-      // Vai para o Lobby antes de jogar
+      // Inicia a corrida de introdução se for a fase 1
+      setGameState(GameState.RACE_INTRO);
+  };
+
+  const handleRaceComplete = () => {
       setGameState(GameState.STAGE_INTRO);
   };
 
@@ -51,7 +60,6 @@ function App() {
       setScore(currentScore);
       if (stage < 3) {
         setStage(prev => prev + 1);
-        // Ao passar de fase, vai para o próximo Lobby
         setGameState(GameState.STAGE_INTRO);
       } else {
         setGameState(GameState.VICTORY);
@@ -61,12 +69,15 @@ function App() {
   const handleRestart = () => {
      setStage(1);
      setScore(0);
-     // Vai para o Lobby da fase 1 ao reiniciar
      setGameState(GameState.STAGE_INTRO);
   };
 
   const goToMenu = () => {
       setGameState(GameState.MENU);
+  };
+
+  const goToJackpot = () => {
+      setGameState(GameState.JACKPOT);
   };
 
   return (
@@ -80,24 +91,74 @@ function App() {
         {isMuted ? "🔇" : "🔊"}
       </button>
 
-      <div className="relative w-full max-w-[800px] aspect-[4/3]">
+      <div className="relative w-full max-w-[800px] aspect-[4/3] bg-black shadow-2xl overflow-hidden rounded-lg border-4 border-gray-800">
         
         {/* Main Menu */}
         {gameState === GameState.MENU && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/80 text-white font-[VT323]">
-            <h1 className="text-6xl text-center text-yellow-500 mb-4 animate-bounce">
-              KLABIN RIDERS
-            </h1>
-            <p className="text-2xl mb-8 tracking-widest text-gray-300">O TURNO DA JUSTIÇA</p>
-            <button 
-              onClick={() => setGameState(GameState.CHARACTER_SELECT)}
-              className="px-8 py-4 bg-red-600 hover:bg-red-700 text-2xl border-4 border-white rounded animate-pulse"
-            >
-              INICIAR TURNO
-            </button>
-            <div className="mt-8 text-sm text-gray-500 text-center max-w-md">
-                <p>Use WASD para mover. MOUSE para mirar e atirar.</p>
-                <p>Klabin - Unidade Monte Alegre, Telêmaco Borba - PR</p>
+          <div className="absolute inset-0 z-10 flex flex-col font-[VT323] overflow-hidden">
+            
+            {/* Background Image */}
+            <div className="absolute inset-0 z-0">
+                <img 
+                    src="https://i.ibb.co/DHjJKQdn/Screenshot-5.png" 
+                    alt="Background" 
+                    className="w-full h-full object-cover"
+                />
+            </div>
+
+            {/* CRT/Scanline Effect Overlay */}
+            <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.05)_50%),linear-gradient(90deg,rgba(255,0,0,0.03),rgba(0,255,0,0.01),rgba(0,0,255,0.03))] z-0 bg-[length:100%_4px,3px_100%] pointer-events-none"></div>
+
+            {/* Content Area - Bottom Right Group */}
+            <div className="absolute bottom-10 right-10 flex flex-col gap-3 items-end z-20">
+                <button 
+                  onClick={() => setGameState(GameState.CHARACTER_SELECT)}
+                  className="pixel-btn bg-red-600 hover:bg-red-500 text-white text-2xl px-8 py-2 w-40"
+                >
+                  START
+                </button>
+
+                <button 
+                  onClick={() => setShowSettings(true)}
+                  className="pixel-btn bg-gray-700 hover:bg-gray-600 text-white text-xl px-8 py-2 w-40"
+                >
+                  SETTINGS
+                </button>
+            </div>
+
+            {/* Settings Modal */}
+            {showSettings && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+                <div className="bg-gray-800 border-4 border-yellow-500 p-8 max-w-sm w-full relative shadow-[8px_8px_0px_0px_rgba(0,0,0,1)]">
+                  <h3 className="text-3xl text-yellow-500 mb-6 text-center border-b-2 border-yellow-500 pb-2">COMANDOS</h3>
+                  
+                  <div className="space-y-4 text-xl text-white mb-8">
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">MIRAR/ATIRAR:</span>
+                      <span className="text-yellow-400">MOUSE</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">MOVIMENTAÇÃO:</span>
+                      <span className="text-yellow-400">A, D</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-gray-400">PULAR:</span>
+                      <span className="text-yellow-400">ESPAÇO</span>
+                    </div>
+                  </div>
+
+                  <button 
+                    onClick={() => setShowSettings(false)}
+                    className="pixel-btn bg-red-600 hover:bg-red-500 text-white text-xl w-full py-2"
+                  >
+                    VOLTAR
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="absolute bottom-2 left-4 text-[10px] text-gray-500 font-mono opacity-50">
+                V.4.0.0 // KLABIN S.A.
             </div>
           </div>
         )}
@@ -107,12 +168,22 @@ function App() {
           <CharacterSelect onSelect={handleSelectCharacter} />
         )}
 
+        {/* Race Intro Stage */}
+        {gameState === GameState.RACE_INTRO && (
+          <RaceIntro onComplete={handleRaceComplete} />
+        )}
+
         {/* Stage Intro (Lobby) */}
         {gameState === GameState.STAGE_INTRO && (
             <StageIntro 
                 stageConfig={STAGE_CONFIG[stage - 1]} 
                 onStart={handleStartMission} 
             />
+        )}
+
+        {/* Jackpot Mini-game */}
+        {gameState === GameState.JACKPOT && (
+           <JackpotGame onBack={goToMenu} initialScore={score} />
         )}
 
         {/* Game Canvas */}
@@ -127,16 +198,14 @@ function App() {
 
         {/* Victory Screen (Diploma) */}
         {gameState === GameState.VICTORY && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/95 p-4 animate-fade-in">
-              <div className="bg-[#fff8dc] text-black p-8 max-w-lg w-full text-center border-8 border-double border-[#8B4513] shadow-2xl relative transform rotate-1">
+          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/95 p-4 animate-fade-in font-[VT323] overflow-y-auto">
+              <div className="bg-[#fff8dc] text-black p-8 max-w-lg w-full text-center border-8 border-double border-[#8B4513] shadow-2xl relative transform rotate-1 my-4">
                   
-                  {/* Decorative corner */}
                   <div className="absolute top-2 left-2 w-4 h-4 border-t-4 border-l-4 border-[#8B4513]"></div>
                   <div className="absolute top-2 right-2 w-4 h-4 border-t-4 border-r-4 border-[#8B4513]"></div>
                   <div className="absolute bottom-2 left-2 w-4 h-4 border-b-4 border-l-4 border-[#8B4513]"></div>
                   <div className="absolute bottom-2 right-2 w-4 h-4 border-b-4 border-r-4 border-[#8B4513]"></div>
 
-                  {/* Klabin Logo Header */}
                   <div className="flex justify-center mb-4">
                       <div className="w-16 h-16 bg-[#008a3c] transform rotate-45 flex items-center justify-center shadow-lg">
                           <span className="text-white font-bold text-4xl transform -rotate-45 font-sans">K</span>
@@ -167,19 +236,27 @@ function App() {
                   </div>
               </div>
               
-              <div className="flex gap-4 mt-8">
+              <div className="flex flex-col gap-4 mt-4 w-full max-w-lg">
                 <button 
-                  onClick={handleRestart}
-                  className="px-6 py-3 bg-green-600 hover:bg-green-700 border-2 border-white text-xl text-white font-[VT323]"
+                  onClick={goToJackpot}
+                  className="pixel-btn bg-yellow-600 hover:bg-yellow-500 text-2xl text-white px-6 py-4 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]"
                 >
-                  NOVO TURNO
+                  💰 RECEBER PRIMEIRO SALÁRIO 💰
                 </button>
-                <button 
-                  onClick={goToMenu}
-                  className="px-6 py-3 bg-blue-600 hover:bg-blue-700 border-2 border-white text-xl text-white font-[VT323]"
-                >
-                  MENU PRINCIPAL
-                </button>
+                <div className="flex gap-4">
+                    <button 
+                        onClick={handleRestart}
+                        className="pixel-btn bg-green-600 hover:bg-green-700 text-xl text-white px-6 py-3 flex-1"
+                    >
+                        NOVO TURNO
+                    </button>
+                    <button 
+                        onClick={goToMenu}
+                        className="pixel-btn bg-blue-600 hover:bg-blue-700 text-xl text-white px-6 py-3 flex-1"
+                    >
+                        MENU PRINCIPAL
+                    </button>
+                </div>
               </div>
           </div>
         )}
@@ -195,13 +272,13 @@ function App() {
             <div className="flex gap-4">
               <button 
                 onClick={handleRestart}
-                className="px-6 py-3 bg-green-600 hover:bg-green-700 border-2 border-white text-xl"
+                className="pixel-btn bg-green-600 hover:bg-green-700 text-xl px-6 py-3"
               >
                 TENTAR NOVAMENTE
               </button>
               <button 
                 onClick={goToMenu}
-                className="px-6 py-3 bg-blue-600 hover:bg-blue-700 border-2 border-white text-xl"
+                className="pixel-btn bg-blue-600 hover:bg-blue-700 text-xl px-6 py-3"
               >
                 MENU PRINCIPAL
               </button>
@@ -209,6 +286,26 @@ function App() {
           </div>
         )}
       </div>
+      
+      <style>{`
+        .pixel-btn {
+          position: relative;
+          border: 4px solid black;
+          box-shadow: 4px 4px 0px 0px rgba(0,0,0,1);
+          transition: all 0.1s;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          text-shadow: 2px 2px 0px rgba(0,0,0,0.5);
+        }
+        .pixel-btn:active {
+          transform: translate(2px, 2px);
+          box-shadow: 2px 2px 0px 0px rgba(0,0,0,1);
+        }
+        .pixel-btn:hover {
+          filter: brightness(1.1);
+        }
+      `}</style>
     </div>
   );
 }

@@ -2,18 +2,20 @@
 export enum GameState {
   MENU = 'MENU',
   CHARACTER_SELECT = 'CHARACTER_SELECT',
-  STAGE_INTRO = 'STAGE_INTRO', // Novo estado para o Lobby/Briefing
+  RACE_INTRO = 'RACE_INTRO',
+  STAGE_INTRO = 'STAGE_INTRO',
   PLAYING = 'PLAYING',
   GAME_OVER = 'GAME_OVER',
   STAGE_CLEAR = 'STAGE_CLEAR',
-  VICTORY = 'VICTORY'
+  VICTORY = 'VICTORY',
+  JACKPOT = 'JACKPOT'
 }
 
 export enum WeaponType {
   PISTOL = 'PISTOL',
   SNIPER = 'SNIPER',
   SHOTGUN = 'SHOTGUN',
-  DYNAMITE = 'DYNAMITE', // Short range burst
+  DYNAMITE = 'DYNAMITE',
   DUAL_PISTOL = 'DUAL_PISTOL'
 }
 
@@ -23,12 +25,12 @@ export interface CharacterConfig {
   description: string;
   weapon: WeaponType;
   speed: number;
-  fireRate: number; // Lower is faster
+  fireRate: number;
   damage: number;
   special: string;
-  avatarUrl: string; // Rosto para o Menu
-  spriteUrl: string; // Corpo inteiro para o Jogo
-  bodyColor: string; // Fallback
+  avatarUrl: string;
+  spriteUrl: string;
+  bodyColor: string;
 }
 
 export interface Entity {
@@ -41,6 +43,9 @@ export interface Entity {
   vy: number;
   color: string;
   markedForDeletion: boolean;
+  spriteUrl?: string;
+  angle?: number;
+  rotationSpeed?: number;
 }
 
 export interface Player extends Entity {
@@ -59,6 +64,7 @@ export interface Bullet extends Entity {
   damage: number;
   owner: 'player' | 'enemy';
   lifeTime: number;
+  bounces?: number;
 }
 
 export interface Enemy extends Entity {
@@ -67,8 +73,9 @@ export interface Enemy extends Entity {
   state: 'IDLE' | 'ATTACK' | 'MOVE';
   attackCooldown: number;
   bossName?: string;
-  spriteUrl?: string; // New: Image for the enemy (standardized look)
   obstacleType?: 'TRASH' | 'CHICKEN' | 'BOTTLE';
+  meleeState?: 'WINDUP' | 'SMASH' | 'RECOVER';
+  meleeTimer?: number;
 }
 
 export interface Particle extends Entity {
@@ -92,7 +99,7 @@ export interface InputState {
   down: boolean;
   jump: boolean;
   shoot: boolean;
-  slide: boolean; // Special key
+  slide: boolean;
   mouseX: number;
   mouseY: number;
 }
@@ -110,7 +117,11 @@ export interface StageConfigType {
   description: string;
   obstacleType: 'TRASH' | 'CHICKEN' | 'BOTTLE';
   sceneryType: 'RIO_TIBAGI' | 'PRACA_PINHEIROS' | 'FACTORY_KLABIN'; 
-  // Novos campos para o Lobby
   lobbyImageUrl: string;
   introText: string;
+  projectileImageUrl: string;
+  bossAttackSprites?: {
+      windup: string;
+      smash: string;
+  };
 }
